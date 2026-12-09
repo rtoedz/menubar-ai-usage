@@ -30,6 +30,10 @@ final class UsageStore: ObservableObject {
     /// ("61% · 2h 8m"). Claude on by default (5-hour window); Codex off, since
     /// its window is usually weekly and the countdown changes slowly.
     @Published private(set) var timeLeft: Set<ProviderID>
+
+    /// Which window each provider's menu bar reading follows. Claude defaults to
+    /// the 5-hour window, Codex to whichever is closest to its limit.
+    @Published private(set) var titleWindows: [ProviderID: TitleWindow]
     @Published var alertsOn: Bool {
         didSet { UserDefaults.standard.set(alertsOn, forKey: Self.alertsKey) }
     }
@@ -42,6 +46,7 @@ final class UsageStore: ObservableObject {
     private static let separatorKey = "titleSeparator"
     private static let enabledKey = "enabledProviders"
     private static let timeLeftKey = "timeLeftProviders"
+    private static let titleWindowsKey = "titleWindows"
     private static let alertsKey = "limitAlerts"
     private let mock = Env.mock
     private var timer: Timer?
@@ -70,6 +75,13 @@ final class UsageStore: ObservableObject {
         } else {
             timeLeft = [.claude]
         }
+        var windows: [ProviderID: TitleWindow] = [.claude: .short, .codex: .auto]
+        if let stored = UserDefaults.standard.dictionary(forKey: Self.titleWindowsKey) as? [String: String] {
+            for (k, v) in stored {
+                if let id = ProviderID(rawValue: k), let w = TitleWindow(rawValue: v) { windows[id] = w }
+            }
+        }
+        titleWindows = windows
         alertsOn = UserDefaults.standard.object(forKey: Self.alertsKey) as? Bool ?? true
         // Views observe the store; pass every controller change through.
         forward.append(pricing.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() })
@@ -113,6 +125,16 @@ final class UsageStore: ObservableObject {
     func setTimeLeft(_ id: ProviderID, _ on: Bool) {
         if on { timeLeft.insert(id) } else { timeLeft.remove(id) }
         UserDefaults.standard.set(timeLeft.map(\.rawValue).sorted(), forKey: Self.timeLeftKey)
+        onTitleChange?()
+    }
+
+    func titleWindow(_ id: ProviderID) -> TitleWindow { titleWindows[id] ?? .auto }
+
+    func setTitleWindow(_ id: ProviderID, _ window: TitleWindow) {
+        titleWindows[id] = window
+        UserDefaults.standard.set(
+            Dictionary(uniqueKeysWithValues: titleWindows.map { ($0.key.rawValue, $0.value.rawValue) }),
+            forKey: Self.titleWindowsKey)
         onTitleChange?()
     }
 

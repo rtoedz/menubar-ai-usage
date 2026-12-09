@@ -21,7 +21,7 @@ enum StatusTitle {
         func piece(_ c: ProviderController) -> NSAttributedString {
             let s = NSMutableAttributedString()
             s.append(icon(c.id, color: base))
-            let (text, color) = value(c, withReset: store.showsTimeLeft(c.id))
+            let (text, color) = value(c, window: store.titleWindow(c.id), withReset: store.showsTimeLeft(c.id))
             s.append(NSAttributedString(string: " " + text, attributes: [
                 .font: font, .foregroundColor: color ?? base, .baselineOffset: 0,
             ]))
@@ -43,7 +43,7 @@ enum StatusTitle {
         case .claude, .codex:
             out.append(piece(store.controller(mode == .claude ? .claude : .codex)))
         case .highest:
-            let best = active.max { percent($0) ?? -1 < percent($1) ?? -1 } ?? active.first
+            let best = active.max { percent($0, store) ?? -1 < percent($1, store) ?? -1 } ?? active.first
             if let best { out.append(piece(best)) }
         }
         return out
@@ -70,18 +70,22 @@ enum StatusTitle {
         return out
     }
 
-    private static func percent(_ c: ProviderController) -> Double? {
+    private static func percent(_ c: ProviderController, _ store: UsageStore) -> Double? {
         guard c.auth != .expired || c.showsExpiredFallback else { return nil }
         if case .missing = c.auth { return nil }
-        return c.snapshot.map { $0.critical?.percent ?? 0 }
+        return c.snapshot.map { snap in
+            guard let t = snap.titleWindow(store.titleWindow(c.id)), t.live else { return 0 }
+            return t.window.percent
+        }
     }
 
     /// "61%" / "61% · 2h 8m" / "–" / "…", and the warning color, if any.
-    private static func value(_ c: ProviderController, withReset: Bool) -> (String, NSColor?) {
+    private static func value(_ c: ProviderController, window: TitleWindow, withReset: Bool) -> (String, NSColor?) {
         if case .missing = c.auth { return ("–", nil) }
         if c.auth == .expired && !c.showsExpiredFallback { return ("–", nil) }
         guard let snap = c.snapshot else { return ("…", nil) }
-        guard let w = snap.critical else { return ("0%", nil) }
+        guard let t = snap.titleWindow(window), t.live else { return ("0%", nil) }
+        let w = t.window
         var text = "\(Int(w.percent.rounded()))%"
         if withReset, let r = w.resetsAt { text += " · \(Fmt.relativeUntil(r))" }
         let color: NSColor? = w.percent >= 86 ? .systemRed : w.percent >= 61 ? .systemOrange : nil

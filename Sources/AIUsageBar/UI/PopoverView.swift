@@ -152,9 +152,18 @@ struct PopoverView: View {
                         ForEach(TitleSeparator.allCases) { Text($0.label).tag($0) }
                     }
                     Toggle("Sound at 80% / 95%", isOn: $store.alertsOn)
+                    Menu("Menu Bar Limit") {
+                        ForEach(ProviderID.allCases) { id in
+                            Picker(id.name, selection: Binding(
+                                get: { store.titleWindow(id) },
+                                set: { store.setTitleWindow(id, $0) })) {
+                                ForEach(TitleWindow.allCases) { Text($0.label).tag($0) }
+                            }
+                        }
+                    }
                     Menu("Show Time Left") {
                         ForEach(ProviderID.allCases) { id in
-                            Toggle(id == .claude ? "Claude (5-hour)" : "Codex (weekly)", isOn: Binding(
+                            Toggle(id.name, isOn: Binding(
                                 get: { store.showsTimeLeft(id) },
                                 set: { store.setTimeLeft(id, $0) }))
                         }

@@ -39,7 +39,8 @@ have on your Mac.
 </p>
 
 The menu bar shows one reading per service: green up to 60%, orange from 61%,
-red from 86%. Click it to open the popover.
+red from 86%. For Claude that is the 5-hour limit by default; switch it to the
+weekly limit in **Menu Bar Limit**. Click it to open the popover.
 
 <p align="center">
   <img src="assets/overview.png" width="320" alt="Overview tab">
@@ -145,6 +146,10 @@ The gear icon in the popover holds every setting:
 - **Separator** between the two readings: line (default), dot, or none
 - **Sound at 80% / 95%:** when a limit crosses 80% and then 95%, the app plays a
   short sound and the menu bar item blinks. Each level fires once per window.
+- **Menu Bar Limit** per service: which limit the reading follows. **5-Hour**,
+  **Weekly**, or **Most Used** (whichever is closest to its limit). Claude
+  defaults to 5-Hour, Codex to Most Used. A 5-hour window that has reset reads
+  `0%` until your next session starts.
 - **Show Time Left** per service (`61% · 2h 7m`): on for Claude, off for Codex
   (whose window is usually a week) by default
 - **Show Claude / Show Codex:** use only one of the two

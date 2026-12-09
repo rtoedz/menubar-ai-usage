@@ -138,6 +138,19 @@ struct ProviderSnapshot {
     var critical: LimitWindow? {
         windows.filter { $0.active && $0.kind != .other }.max { $0.percent < $1.percent }
     }
+
+    /// The window the menu bar shows for `pref`; `nil` means nothing to show yet.
+    /// A chosen window that has reset reads as 0% rather than switching to another one.
+    func titleWindow(_ pref: TitleWindow) -> (window: LimitWindow, live: Bool)? {
+        let chosen: LimitWindow?
+        switch pref {
+        case .auto:   chosen = nil
+        case .short:  chosen = short
+        case .weekly: chosen = weekly
+        }
+        if let chosen { return (chosen, chosen.active) }
+        return critical.map { ($0, true) }
+    }
 }
 
 enum FetchResult {
@@ -194,6 +207,21 @@ enum TitleMode: String, CaseIterable, Identifiable {
         case .claude:  return "Claude only"
         case .codex:   return "Codex only"
         case .highest: return "Highest"
+        }
+    }
+}
+
+/// Which limit window a provider's menu bar reading follows.
+enum TitleWindow: String, CaseIterable, Identifiable {
+    case auto, short, weekly
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .auto:   return "Most Used"
+        case .short:  return "5-Hour"
+        case .weekly: return "Weekly"
         }
     }
 }

@@ -175,3 +175,32 @@ final class PricingTests: XCTestCase {
         XCTAssertEqual(Fmt.dollars(1234.4), "$1,234")
     }
 }
+
+final class TitleWindowTests: XCTestCase {
+    private func snap(short: Double, shortResets: Date?, weekly: Double) -> ProviderSnapshot {
+        ProviderSnapshot(windows: [
+            LimitWindow(kind: .short, percent: short, resetsAt: shortResets, length: 5 * 3600),
+            LimitWindow(kind: .weekly, percent: weekly, resetsAt: Date().addingTimeInterval(86400), length: 7 * 86400),
+        ], fetchedAt: Date(), source: .mock)
+    }
+
+    func testShortIsShownEvenWhenWeeklyIsHigher() {
+        let s = snap(short: 3, shortResets: Date().addingTimeInterval(3600), weekly: 20)
+        XCTAssertEqual(s.titleWindow(.auto)?.window.kind, .weekly)
+        XCTAssertEqual(s.titleWindow(.short)?.window.kind, .short)
+        XCTAssertEqual(s.titleWindow(.short)?.live, true)
+        XCTAssertEqual(s.titleWindow(.weekly)?.window.percent, 20)
+    }
+
+    func testResetShortWindowIsNotLive() {
+        let s = snap(short: 40, shortResets: nil, weekly: 20)
+        XCTAssertEqual(s.titleWindow(.short)?.live, false)
+    }
+
+    func testMissingWindowFallsBackToMostUsed() {
+        let s = ProviderSnapshot(windows: [
+            LimitWindow(kind: .weekly, percent: 9, resetsAt: Date().addingTimeInterval(86400), length: 7 * 86400),
+        ], fetchedAt: Date(), source: .mock)
+        XCTAssertEqual(s.titleWindow(.short)?.window.kind, .weekly)
+    }
+}
